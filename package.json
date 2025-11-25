@@ -1,0 +1,20 @@
+{
+  "name": "real-estate-leads",
+  "version": "1.0.0",
+  "description": "Landing page for cash home seller leads with Telegram alerts and AI assistant",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "axios": "^1.7.0",
+    "body-parser": "^1.20.2",
+    "dotenv": "^16.6.1",
+    "ejs": "^3.1.10",
+    "express": "^4.21.2",
+    "helmet": "^7.0.0",
+    "node-fetch": "^3.3.2",
+    "nodemailer": "^7.0.10",
+    "openai": "^4.104.0"
+  }
+}
