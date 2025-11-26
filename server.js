@@ -2,57 +2,60 @@ require("dotenv").config();
 const express = require("express");
 const path = require("path");
 const nodemailer = require("nodemailer");
-const fetch = require("node-fetch");
+const https = require('https');
+const http = require('http');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// 🚀 SISTEMA ANTI-SLEEP MEJORADO PARA RENDER
+// 🚀 SISTEMA ANTI-SLEEP CORREGIDO PARA RENDER
 const RENDER_URL = process.env.RENDER_URL || `http://localhost:${PORT}`;
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
-const ENABLE_KEEP_ALIVE = process.env.ENABLE_KEEP_ALIVE !== 'false'; // Por defecto habilitado
 
-// Función mejorada para hacer ping al servidor
-async function keepAlive() {
-  const pingInterval = IS_PRODUCTION ? 10 * 60 * 1000 : 2 * 60 * 1000; // 10 min en prod, 2 min en dev
+// Función anti-sleep mejorada usando módulos nativos de Node.js
+function keepAlive() {
+  const pingInterval = IS_PRODUCTION ? 8 * 60 * 1000 : 2 * 60 * 1000; // 8 min en prod, 2 min en dev
   
-  console.log(`🚀 Iniciando sistema anti-sleep...`);
+  console.log(`🚀 INICIANDO SISTEMA ANTI-SLEEP...`);
   console.log(`🔧 Modo: ${IS_PRODUCTION ? 'PRODUCCIÓN' : 'DESARROLLO'}`);
   console.log(`🎯 URL objetivo: ${RENDER_URL}`);
   console.log(`⏰ Intervalo de ping: ${pingInterval / 60000} minutos`);
   
-  if (!ENABLE_KEEP_ALIVE) {
-    console.log('⚠️  Sistema anti-sleep DESHABILITADO por variable de entorno');
-    return;
-  }
-  
-  setInterval(async () => {
-    try {
-      const startTime = Date.now();
-      const response = await fetch(`${RENDER_URL}/health`, {
-        method: 'GET',
-        timeout: 30000 // 30 segundos de timeout
-      });
-      
+  setInterval(() => {
+    const startTime = Date.now();
+    const url = new URL(`${RENDER_URL}/health`);
+    const options = {
+      hostname: url.hostname,
+      port: url.port || (url.protocol === 'https:' ? 443 : 80),
+      path: '/health',
+      method: 'GET',
+      timeout: 25000
+    };
+
+    const client = url.protocol === 'https:' ? https : http;
+    
+    const req = client.request(options, (res) => {
       const responseTime = Date.now() - startTime;
-      const status = response.status;
-      
-      if (response.ok) {
-        console.log(`✅ Keep-alive ping exitoso: ${status} (${responseTime}ms) - ${new Date().toLocaleTimeString()}`);
-      } else {
-        console.log(`⚠️  Keep-alive ping con advertencia: ${status} - ${new Date().toLocaleTimeString()}`);
-      }
-      
-    } catch (error) {
+      console.log(`✅ Keep-alive ping exitoso: ${res.statusCode} (${responseTime}ms) - ${new Date().toLocaleTimeString()}`);
+    });
+
+    req.on('error', (error) => {
       console.log(`❌ Keep-alive ping falló: ${error.message} - ${new Date().toLocaleTimeString()}`);
-    }
+    });
+
+    req.on('timeout', () => {
+      console.log(`⏰ Keep-alive ping timeout - ${new Date().toLocaleTimeString()}`);
+      req.destroy();
+    });
+
+    req.end();
   }, pingInterval);
 }
 
-// Iniciar el sistema anti-sleep después de 1 minuto (para permitir que el servidor se estabilice)
+// Iniciar el sistema anti-sleep inmediatamente después de que el servidor esté listo
 setTimeout(() => {
   keepAlive();
-}, 60 * 1000);
+}, 30 * 1000); // 30 segundos después del inicio
 
 const transporter = nodemailer.createTransport({
   host: process.env.EMAIL_HOST,
